@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="description" content="แอปคำนวณค่าคอมประกันแบบเงินสดและเงินผ่อน 3 เดือน 6 เดือน">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <title>คำนวณค่าคอมประกันผ่อน</title>
+  <style>
+    :root {
+      --bg: #f2f7f5;
+      --surface: #ffffff;
+      --soft: #e8f3f0;
+      --text: #17211f;
+      --muted: #66736f;
+      --line: #d8e2df;
+      --accent: #0f766e;
+      --accent-dark: #0b4d48;
+      --blue: #2563eb;
+      --orange: #d97706;
+      --red: #b42318;
+      --shadow: 0 16px 38px rgba(15, 52, 48, 0.13);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      color: var(--text);
+      background:
+        linear-gradient(145deg, rgba(15, 118, 110, 0.14), transparent 34%),
+        linear-gradient(315deg, rgba(217, 119, 6, 0.12), transparent 30%),
+        var(--bg);
+    }
+
+    .app {
+      width: min(980px, calc(100% - 24px));
+      margin: 0 auto;
+      padding: max(18px, env(safe-area-inset-top)) 0 28px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 16px;
+      align-items: end;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.9rem, 6vw, 3.6rem);
+      line-height: 1.06;
+      letter-spacing: 0;
+    }
+
+    .lead {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .hero-card {
+      padding: 18px;
+      border-radius: 8px;
+      color: white;
+      background: var(--accent-dark);
+      box-shadow: var(--shadow);
+    }
+
+    .hero-card span {
+      display: block;
+      margin-bottom: 7px;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 0.92rem;
+    }
+
+    .hero-card strong {
+      display: block;
+      font-size: clamp(1.8rem, 5vw, 2.7rem);
+      line-height: 1;
+      word-break: break-word;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .input-panel {
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      margin: 0 0 14px;
+      font-size: 1.08rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1.4fr repeat(4, 1fr);
+      gap: 12px;
+      align-items: end;
+    }
+
+    label {
+      display: grid;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    input,
+    select {
+      width: 100%;
+      min-height: 46px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 10px 11px;
+      font: inherit;
+      color: var(--text);
+      background: #fbfdfc;
+      outline: none;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      min-height: 44px;
+      border: 0;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .primary {
+      color: white;
+      background: var(--accent);
+    }
+
+    .secondary {
+      color: var(--text);
+      background: #e7eeec;
+    }
+
+    .error {
+      display: none;
+      margin: 12px 0 0;
+      color: var(--red);
+      font-weight: 800;
+    }
+
+    .error.show {
+      display: block;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .result-card {
+      overflow: hidden;
+    }
+
+    .card-head {
+      padding: 14px 16px;
+      color: white;
+      background: var(--accent);
+    }
+
+    .card-head.installment {
+      background: var(--orange);
+    }
+
+    .card-head h2 {
+      margin: 0;
+      font-size: 1.12rem;
+    }
+
+    .card-body {
+      display: grid;
+      gap: 1px;
+      background: var(--line);
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: white;
+    }
+
+    .row span {
+      color: var(--muted);
+    }
+
+    .row strong {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .row.major {
+      background: var(--soft);
+    }
+
+    .row.major strong {
+      color: var(--accent-dark);
+      font-size: 1.16rem;
+    }
+
+    .row.warning strong {
+      color: var(--orange);
+    }
+
+    .table-panel {
+      margin-top: 16px;
+      overflow: hidden;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      min-width: 760px;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+
+    th,
+    td {
+      border: 1px solid var(--line);
+      padding: 11px 12px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--accent-dark);
+      background: #edf7f5;
+      font-weight: 900;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+
+    .note {
+      margin: 14px 0 0;
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 880px) {
+      header,
+      .result-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .app {
+        width: min(100% - 16px, 980px);
+      }
+
+      .input-panel {
+        padding: 15px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .row {
+        padding: 11px 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>แอปคำนวณค่าคอมประกันแบบผ่อน</h1>
+        <p class="lead">กรอกเบี้ยประกัน เลือกค่าคอม 14-20% ระบบคำนวณเบี้ยถอด VAT, หักภาษี 5%, และเปรียบเทียบงานเงินสดกับงานผ่อน 3 เดือน / 6 เดือน</p>
+      </div>
+      <div class="hero-card" aria-live="polite">
+        <span>ยอดนำส่งจริง งานผ่อน 3 เดือน</span>
+        <strong id="heroRemit">฿0.00</strong>
+      </div>
+    </header>
+
+    <section class="panel input-panel" aria-labelledby="inputTitle">
+      <h2 class="section-title" id="inputTitle">ข้อมูลคำนวณ</h2>
+      <div class="form-grid">
+        <label>
+          เบี้ยประกันเต็มปี
+          <input id="premium" type="number" min="0" step="0.01" value="12200">
+        </label>
+        <label>
+          ตัวหารถอด VAT
+          <input id="vatDivisor" type="number" min="0.00001" step="0.00001" value="1.07428">
+        </label>
+        <label>
+          ค่าคอม (%)
+          <select id="commissionRate"></select>
+        </label>
+        <label>
+          หักผ่อน (%)
+          <input id="installmentDeduct" type="number" min="0" step="0.01" value="2.5">
+        </label>
+        <label>
+          หักภาษีนำส่ง (%)
+          <input id="taxRate" type="number" min="0" step="0.01" value="5">
+        </label>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="calculateButton" type="button">คำนวณ</button>
+        <button class="secondary" id="resetButton" type="button">ล้างค่า</button>
+      </div>
+      <p class="error" id="errorBox">กรุณากรอกตัวเลขที่ถูกต้อง และค่าคอมหลังหักผ่อนต้องไม่ต่ำกว่า 0%</p>
+      <p class="note">สูตร: เบี้ยสุทธิ = เบี้ยเต็มปี ÷ 1.07428, ค่าคอมสุทธิ = เบี้ยสุทธิ × ค่าคอม × 95%, งานผ่อนใช้ค่าคอมหลังหัก 2.5%</p>
+    </section>
+
+    <main class="result-grid">
+      <section class="panel result-card" aria-labelledby="cashTitle">
+        <div class="card-head">
+          <h2 id="cashTitle">งานปกติ</h2>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <span>เบี้ยถอด VAT</span>
+            <strong id="cashNetPremium">฿0.00</strong>
+          </div>
+          <div class="row">
+            <span>ค่าคอมก่อนหักภาษี</span>
+            <strong id="cashCommissionGross">฿0.00</strong>
+          </div>
+          <div class="row warning">
+            <span>หักภาษีนำส่ง 5%</span>
+            <strong id="cashTax">฿0.00</strong>
+          </div>
+          <div class="row major">
+            <span>ค่าคอมสุทธิ</span>
+            <strong id="cashCommissionNet">฿0.00</strong>
+          </div>
+          <div class="row major">
+            <span>ยอดนำส่งจริง</span>
+            <strong id="cashRemittance">฿0.00</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel result-card" aria-labelledby="threeTitle">
+        <div class="card-head installment">
+          <h2 id="threeTitle">งานผ่อน 3 เดือน</h2>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <span>ค่าคอมหลังหักผ่อน</span>
+            <strong id="threeRate">0%</strong>
+          </div>
+          <div class="row">
+            <span>ค่าคอมก่อนหักภาษี</span>
+            <strong id="threeCommissionGross">฿0.00</strong>
+          </div>
+          <div class="row warning">
+            <span>หักภาษีนำส่ง</span>
+            <strong id="threeTax">฿0.00</strong>
+          </div>
+          <div class="row major">
+            <span>ค่าคอมสุทธิแบบผ่อน</span>
+            <strong id="threeCommissionNet">฿0.00</strong>
+          </div>
+          <div class="row major">
+            <span>ยอดนำส่งจริง</span>
+            <strong id="threeRemittance">฿0.00</strong>
+          </div>
+          <div class="row">
+            <span>ยอดเฉลี่ยต่อเดือน</span>
+            <strong id="threeMonthly">฿0.00</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel result-card" aria-labelledby="sixTitle">
+        <div class="card-head installment">
+          <h2 id="sixTitle">งานผ่อน 6 เดือน</h2>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <span>ค่าคอมหลังหักผ่อน</span>
+            <strong id="sixRate">0%</strong>
+          </div>
+          <div class="row">
+            <span>ค่าคอมก่อนหักภาษี</span>
+            <strong id="sixCommissionGross">฿0.00</strong>
+          </div>
+          <div class="row warning">
+            <span>หักภาษีนำส่ง</span>
+            <strong id="sixTax">฿0.00</strong>
+          </div>
+          <div class="row major">
+            <span>ค่าคอมสุทธิแบบผ่อน</span>
+            <strong id="sixCommissionNet">฿0.00</strong>
+          </div>
+          <div class="row major">
+            <span>ยอดนำส่งจริง</span>
+            <strong id="sixRemittance">฿0.00</strong>
+          </div>
+          <div class="row">
+            <span>ยอดเฉลี่ยต่อเดือน</span>
+            <strong id="sixMonthly">฿0.00</strong>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section class="panel table-panel" aria-labelledby="tableTitle">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th id="tableTitle">รายการ</th>
+              <th>งานปกติ</th>
+              <th>ผ่อน 3 เดือน</th>
+              <th>ผ่อน 6 เดือน</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>เบี้ยประกันเต็มปี</td>
+              <td id="tablePremiumCash">฿0.00</td>
+              <td id="tablePremiumThree">฿0.00</td>
+              <td id="tablePremiumSix">฿0.00</td>
+            </tr>
+            <tr>
+              <td>เบี้ยถอด VAT</td>
+              <td id="tableNetPremiumCash">฿0.00</td>
+              <td id="tableNetPremiumThree">฿0.00</td>
+              <td id="tableNetPremiumSix">฿0.00</td>
+            </tr>
+            <tr>
+              <td>เรทคอมที่ใช้</td>
+              <td id="tableRateCash">0%</td>
+              <td id="tableRateThree">0%</td>
+              <td id="tableRateSix">0%</td>
+            </tr>
+            <tr>
+              <td>ค่าคอมสุทธิ</td>
+              <td id="tableNetCash">฿0.00</td>
+              <td id="tableNetThree">฿0.00</td>
+              <td id="tableNetSix">฿0.00</td>
+            </tr>
+            <tr>
+              <td>ยอดนำส่งจริง</td>
+              <td id="tableRemitCash">฿0.00</td>
+              <td id="tableRemitThree">฿0.00</td>
+              <td id="tableRemitSix">฿0.00</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const money = new Intl.NumberFormat("th-TH", {
+      style: "currency",
+      currency: "THB",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+
+    const number = new Intl.NumberFormat("th-TH", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+
+    const els = {
+      premium: document.querySelector("#premium"),
+      vatDivisor: document.querySelector("#vatDivisor"),
+      commissionRate: document.querySelector("#commissionRate"),
+      installmentDeduct: document.querySelector("#installmentDeduct"),
+      taxRate: document.querySelector("#taxRate"),
+      errorBox: document.querySelector("#errorBox"),
+      heroRemit: document.querySelector("#heroRemit")
+    };
+
+    const ids = [
+      "cashNetPremium", "cashCommissionGross", "cashTax", "cashCommissionNet", "cashRemittance",
+      "threeRate", "threeCommissionGross", "threeTax", "threeCommissionNet", "threeRemittance", "threeMonthly",
+      "sixRate", "sixCommissionGross", "sixTax", "sixCommissionNet", "sixRemittance", "sixMonthly",
+      "tablePremiumCash", "tablePremiumThree", "tablePremiumSix",
+      "tableNetPremiumCash", "tableNetPremiumThree", "tableNetPremiumSix",
+      "tableRateCash", "tableRateThree", "tableRateSix",
+      "tableNetCash", "tableNetThree", "tableNetSix",
+      "tableRemitCash", "tableRemitThree", "tableRemitSix"
+    ];
+
+    const out = Object.fromEntries(ids.map((id) => [id, document.querySelector(`#${id}`)]));
+
+    function setupRates() {
+      for (let rate = 14; rate <= 20; rate += 1) {
+        const option = document.createElement("option");
+        option.value = String(rate);
+        option.textContent = `${rate}%`;
+        if (rate === 16) option.selected = true;
+        els.commissionRate.appendChild(option);
+      }
+    }
+
+    function val(input) {
+      return Number(input.value || 0);
+    }
+
+    function formatPercent(value) {
+      return `${number.format(value)}%`;
+    }
+
+    function calculatePlan(premium, netPremium, rate, taxRate, months) {
+      const grossCommission = netPremium * (rate / 100);
+      const tax = grossCommission * (taxRate / 100);
+      const netCommission = grossCommission - tax;
+      const remittance = premium - netCommission;
+      return {
+        rate,
+        grossCommission,
+        tax,
+        netCommission,
+        remittance,
+        monthly: remittance / months
+      };
+    }
+
+    function setMoney(id, value) {
+      out[id].textContent = money.format(value);
+    }
+
+    function setText(id, value) {
+      out[id].textContent = value;
+    }
+
+    function calculate() {
+      const premium = val(els.premium);
+      const vatDivisor = val(els.vatDivisor);
+      const commissionRate = val(els.commissionRate);
+      const installmentDeduct = val(els.installmentDeduct);
+      const taxRate = val(els.taxRate);
+      const installmentRate = commissionRate - installmentDeduct;
+      const values = [premium, vatDivisor, commissionRate, installmentDeduct, taxRate, installmentRate];
+      const invalid = values.some((value) => Number.isNaN(value) || value < 0) || vatDivisor === 0;
+
+      els.errorBox.classList.toggle("show", invalid);
+      if (invalid) return;
+
+      const netPremium = premium / vatDivisor;
+      const cash = calculatePlan(premium, netPremium, commissionRate, taxRate, 1);
+      const three = calculatePlan(premium, netPremium, installmentRate, taxRate, 3);
+      const six = calculatePlan(premium, netPremium, installmentRate, taxRate, 6);
+
+      els.heroRemit.textContent = money.format(three.remittance);
+
+      setMoney("cashNetPremium", netPremium);
+      setMoney("cashCommissionGross", cash.grossCommission);
+      setMoney("cashTax", cash.tax);
+      setMoney("cashCommissionNet", cash.netCommission);
+      setMoney("cashRemittance", cash.remittance);
+
+      setText("threeRate", formatPercent(three.rate));
+      setMoney("threeCommissionGross", three.grossCommission);
+      setMoney("threeTax", three.tax);
+      setMoney("threeCommissionNet", three.netCommission);
+      setMoney("threeRemittance", three.remittance);
+      setMoney("threeMonthly", three.monthly);
+
+      setText("sixRate", formatPercent(six.rate));
+      setMoney("sixCommissionGross", six.grossCommission);
+      setMoney("sixTax", six.tax);
+      setMoney("sixCommissionNet", six.netCommission);
+      setMoney("sixRemittance", six.remittance);
+      setMoney("sixMonthly", six.monthly);
+
+      ["Cash", "Three", "Six"].forEach((suffix) => {
+        setMoney(`tablePremium${suffix}`, premium);
+        setMoney(`tableNetPremium${suffix}`, netPremium);
+      });
+
+      setText("tableRateCash", formatPercent(cash.rate));
+      setText("tableRateThree", formatPercent(three.rate));
+      setText("tableRateSix", formatPercent(six.rate));
+      setMoney("tableNetCash", cash.netCommission);
+      setMoney("tableNetThree", three.netCommission);
+      setMoney("tableNetSix", six.netCommission);
+      setMoney("tableRemitCash", cash.remittance);
+      setMoney("tableRemitThree", three.remittance);
+      setMoney("tableRemitSix", six.remittance);
+    }
+
+    function reset() {
+      els.premium.value = 12200;
+      els.vatDivisor.value = 1.07428;
+      els.commissionRate.value = 16;
+      els.installmentDeduct.value = 2.5;
+      els.taxRate.value = 5;
+      calculate();
+    }
+
+    setupRates();
+    document.querySelector("#calculateButton").addEventListener("click", calculate);
+    document.querySelector("#resetButton").addEventListener("click", reset);
+    document.querySelectorAll("input, select").forEach((control) => {
+      control.addEventListener("input", calculate);
+      control.addEventListener("change", calculate);
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      });
+    }
+
+    calculate();
+  </script>
+</body>
+</html>
